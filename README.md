@@ -21,51 +21,49 @@ behaviour unchanged); see [examples/mnist/README.md](examples/mnist/README.md).
 
 ---
 
-## Contents
+## Optimized CPU profiles
 
+The original paper examples and configuration files use the reference training
+loop. A separate [benchmark guide](benchmarks/README.md) covers the optional
+budgeted profiles, including the eight public tables and the Syn1–Syn6 study.
+
+```python
+from vibmask import PointwiseCPU, fit_table
+
+table, info = fit_table(x_train, y_train, x_val, y_val, "colon", seed=42, variant="v10")
+engine = PointwiseCPU(table)
+probabilities, masks = engine.predict_with_masks(x_test, chunk=128)
 ```
-vibmask/
-├── vibmask/                   # core package
-│   ├── __init__.py            # public API
-│   ├── data.py                # Syn1–Syn6 dataset generator
-│   ├── loss.py                # ω = β·H − γ·I feature weights, gate regulariser
-│   ├── metrics.py             # TPR / FDR / CFSR / ACC
-│   ├── model.py               # Selector + Predictor + VIBMask classes
-│   └── train.py               # TrainConfig + train_vibmask + predict_with_masks
-├── configs/                   # per-dataset best hyperparameters
-│   ├── syn1.json
-│   ├── syn2.json
-│   ├── syn3.json
-│   ├── syn4.json
-│   ├── syn5.json
-│   └── syn6.json
-├── examples/
-│   ├── demo_synthetic.py      # run VIBMask on one synthetic dataset (CLI)
-│   ├── reproduce_table1.py    # run all six datasets, print Table 1
-│   └── mnist/                 # OPTIONAL: digits-MNIST extension (paper Fig. 3)
-│       ├── demo_mnist.py
-│       ├── configs/mnist_v14a.json     # strongest recipe
-│       ├── configs/mnist_baseline.json # paper-like baseline (no extensions)
-│       └── README.md
-├── tests/                     # smoke tests
-├── pyproject.toml             # package metadata + dependencies
-├── requirements.txt           # pip dependency list
-├── environment.yml            # conda environment file
-├── LICENSE                    # MIT
-└── README.md
-```
+
+Pass raw features in their original order and integer labels starting at zero.
+Use two partitions of the training data for fitting and keep a separate test
+set. Each mask has the same width as its input. The CPU engine returns
+probabilities and hard masks. For on-demand access to numerical measurements,
+see `NumericReader` in the guide.
+
+The new profiles use task-specific warm starts, explicit per-row budgets and
+masked readout refitting. Evaluate these extensions separately from the paper
+defaults. Performance depends on sample size, split and dataset version.
+
+## Repository layout
+
+| Directory | Contents |
+| --- | --- |
+| [vibmask](vibmask/) | Core model, training loop, metrics and optional CPU profiles |
+| [configs](configs/) | Original synthetic hyperparameters |
+| [examples](examples/) | Paper examples for synthetic data and MNIST |
+| [benchmarks](benchmarks/) | Data preparation, matched controls, scoring and timing |
+| [tests](tests/) | Regression tests, numerical checks and budget invariants |
 
 ## Installation
 
-VIBMask requires **Python ≥ 3.9** and **PyTorch ≥ 2.0**. CPU is sufficient
-for all synthetic experiments; the package runs on GPU without changes by
-setting `device="cuda"` in the config.
+VIBMask requires **Python ≥ 3.10** and **PyTorch ≥ 2.0**. The reference
+training loop supports `device="cuda"`. The optimized profiles are tested on CPU.
 
 ### Option 1 — pip (recommended)
 
 ```bash
-pip install -r requirements.txt
-pip install -e .             # installs the `vibmask` package
+python -m pip install -e ".[test]"
 ```
 
 ### Option 2 — conda
@@ -79,7 +77,7 @@ pip install -e .
 ### Verify installation
 
 ```bash
-pytest -q                    # runs the smoke tests
+python -m pytest
 ```
 
 ## Quick start
