@@ -31,7 +31,15 @@ from .mnist_data import (
 from .model import Predictor, Selector, VIBMask
 from .train import TrainConfig, TrainHistory, predict_with_masks, train_vibmask
 
+from .tables.deploy import SparseTable, fit_table
+from .tables.acquire import NumericReader
+from .tables.fast import PointwiseCPU
+from .lowdim.api import fit_synthetic, read_selected
+
 __all__ = [
+    # Optimized profiles
+    "fit_table", "SparseTable", "NumericReader", "PointwiseCPU",
+    "fit_synthetic", "read_selected",
     # data
     "SynDataset", "generate_synthetic",
     # model
@@ -46,4 +54,5 @@ __all__ = [
     "MnistDataset", "load_mnist",
     "lasso_importance", "variance_log_prior", "hard_prune_prior",
 ]
-__version__ = "1.0.0"
+
+__version__ = "1.0.0+v10"
